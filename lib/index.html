@@ -61,13 +61,21 @@ h1,h2,h3{font-family:var(--serif);margin:0}
 .fld label{display:block;font-size:10.5px;font-weight:700;letter-spacing:.14em;color:var(--muted);margin-bottom:6px;text-transform:uppercase}
 .fld input,.fld select{width:100%;height:46px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);padding:0 14px;font-size:15px}
 .fld input:focus,.fld select:focus{outline:none;border-color:var(--gold);background:#fff}
+.passwrap{position:relative}
+.passwrap input{padding-right:52px}
+.pass-toggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:34px;height:34px;display:grid;place-items:center;border-radius:8px;color:var(--muted2)}
+.pass-toggle:hover{background:var(--tint);color:var(--navy)}
+.pass-toggle svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .err{color:var(--red);font-size:13px;font-weight:700;min-height:20px;margin:0 0 6px}
 .lbox .btn{width:100%;height:48px;font-size:15px}
-.demo{margin-top:26px;border-top:1px solid var(--line2);padding-top:18px}
-.demo .lab{margin-bottom:8px}
-.demo button{display:flex;justify-content:space-between;align-items:center;width:100%;border:1.5px solid var(--line2);border-radius:10px;padding:9px 14px;margin-bottom:8px;font-size:13px;background:#fff;text-align:left}
-.demo button:hover{border-color:var(--gold)}
-.demo b{font-weight:700}.demo span{color:var(--muted2);font-size:12px}
+.auth-tabs{display:flex;gap:4px;padding:4px;margin:0 0 22px;border:1px solid var(--line2);border-radius:12px;background:#fff}
+.auth-tabs button{flex:1;min-height:36px;border-radius:8px;color:var(--muted2);font-weight:700;font-size:13px}
+.auth-tabs button.on{background:var(--navy);color:#fff}
+.authswitch{margin:18px 0 0;text-align:center;color:var(--muted2);font-size:13.5px}
+.authswitch button{color:var(--navy);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.authswitch button:hover{color:var(--cream-t)}
+.fld small{display:block;color:var(--muted2);font-size:12px;margin-top:5px}
+.fld .field-error{color:var(--red);font-weight:700}
 
 /* ===== shell ===== */
 .shell{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
@@ -93,6 +101,8 @@ h1,h2,h3{font-family:var(--serif);margin:0}
 .ph p{margin:4px 0 0;color:var(--muted2);font-size:14.5px}
 
 /* ===== books ===== */
+.catalog-count{margin:0 0 10px;color:var(--muted2);font-size:13px}.catalog-count b{color:var(--navy);font-size:15px}
+.sortbox{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:var(--muted2);white-space:nowrap}.sortbox select{height:38px;border:1.5px solid var(--line);border-radius:10px;background:#fff;padding:0 30px 0 10px;font-size:13px}
 .toolbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
 .search{flex:1;min-width:220px;display:flex;align-items:center;gap:10px;background:#fff;border:1.5px solid var(--line2);border-radius:12px;padding:0 14px;height:44px}
 .search input{flex:1;border:0;background:none;font-size:14.5px;height:100%}
@@ -109,6 +119,7 @@ button.cp:hover{filter:brightness(.96)}
 .bk{display:flex;gap:16px;padding:16px;align-items:stretch}
 .cover{position:relative;overflow:hidden;width:62px;height:88px;border-radius:6px 10px 10px 6px;background:var(--navy);color:var(--gold);font-family:var(--serif);font-weight:700;font-size:26px;display:grid;place-items:center;flex:none;box-shadow:inset 5px 0 0 rgba(255,255,255,.12)}
 .bk .t{flex:1;min-width:0;display:flex;flex-direction:column}
+.bk-title-line{display:flex;align-items:flex-start;gap:8px}.book-number{flex:none;border-radius:6px;background:var(--tint);color:var(--ink2);padding:3px 6px;font-size:10px;font-weight:800;line-height:1.3}
 .bk .t b{font-family:var(--serif);font-size:16.5px;line-height:1.25}
 .bk .t small{color:var(--muted2);font-size:12.5px;margin:2px 0 8px}
 .bk .row{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
@@ -369,6 +380,7 @@ const ACCOUNTS = {
   student1: {pw:'student1', role:'student',   name:'Student One'},
   admin1:   {pw:'admin1',   role:'moderator', name:'Moderator'}
 };
+Object.assign(ACCOUNTS, store.get('accounts', {}));
 const SLOTS = [
   {id:0, label:'9:00 – 11:00 AM',    h:9,  peak:false},
   {id:1, label:'11:00 AM – 1:00 PM', h:11, peak:true},
@@ -528,7 +540,7 @@ function seed(){
 }
 const seeded = store.get('data', null);
 const DB = seeded || seed();
-const save = () => { store.set('data', DB); store.set('session', session); };
+const save = () => { store.set('data', DB); store.set('session', session); store.set('accounts', ACCOUNTS); };
 let session = store.get('session', null);
 if (!seeded) save();
 
@@ -544,6 +556,7 @@ function genStats(id){ return {year:genDist(id+'y',5), college:genDist(id+'c',5)
   let mx = Math.max(0, ...DB.books.map(b => b.n || 0));
   DB.books.forEach(b => {
     if (b.n==null){ b.n = ++mx; changed = true; }
+    if (b.addedAt==null){ b.addedAt = Number(b.n) || Date.now(); changed = true; }
     if (!b.desc){ b.desc = 'No description has been added for this title yet.'; changed = true; }
     if (!b.stats || sd.some(s => s.id===b.id)){ b.stats = genStats(b.id); changed = true; }
   });
@@ -586,7 +599,7 @@ const busyDay = k => { const d = parseKey(k); return d.getDay()!==0 && d.getDay(
 const firstOpenSlot = date => SLOTS.findIndex(s => !slotPast(date, s.id));
 
 /* ================= UI state ================= */
-const ui = { q:'', chip:'all', date:null, slot:0, seat:null, pwdOnly:false, cal:null, resTab:'seats', custom:false, start:'09:00', end:'11:00' };
+const ui = { q:'', chip:'all', bookSort:'added', date:null, slot:0, seat:null, pwdOnly:false, cal:null, resTab:'seats', custom:false, start:'09:00', end:'11:00' };
 const curRange = () => ui.custom ? [toMin(ui.start||'00:00'), toMin(ui.end||'00:00')] : slotRange(ui.slot);
 const curLabel = () => ui.custom ? `${fmtMin(toMin(ui.start))} – ${fmtMin(toMin(ui.end))}` : SLOTS[ui.slot].label;
 function rangeError(){
@@ -624,8 +637,29 @@ function modal(html, handler, cls=''){
   return close;
 }
 
-/* ================= login ================= */
+/* ================= login and registration ================= */
+let authMode = 'login';
+let authRole = 'student';
+const passwordEye = hidden => hidden
+  ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.7 10.7 0 0 1 12 5c6.5 0 10 7 10 7a16 16 0 0 1-3.1 3.8M6.2 6.2C3.5 8 2 12 2 12s3.5 7 10 7c1.1 0 2.1-.2 3-.5"/></svg>'
+  : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
 function vLogin(){
+  const form = authMode === 'register' ? `
+    <h2>Create account</h2><p class="sub">Register for a personal library account.</p>
+    <div class="fld"><label for="rname">Full name</label><input id="rname" maxlength="60" autocomplete="name" required><small>Use your name without numbers.</small><small class="field-error" id="err-rname" role="alert"></small></div>
+    <div class="fld"><label for="ruser">Username</label><input id="ruser" minlength="3" maxlength="20" pattern="[A-Za-z0-9_-]+" autocomplete="username" autocapitalize="none" spellcheck="false" required><small>3–20 letters or numbers; hyphens and underscores are allowed</small><small class="field-error" id="err-ruser" role="alert"></small></div>
+    <div class="fld"><label for="rpw">Password</label><div class="passwrap"><input id="rpw" type="password" minlength="9" autocomplete="new-password" required><button class="pass-toggle" type="button" data-a="toggle-password" data-target="rpw" aria-label="Show password" aria-pressed="false" title="Show password">${passwordEye(false)}</button></div><small>At least 9 characters, including an uppercase letter and a special character.</small><small class="field-error" id="err-rpw" role="alert"></small></div>
+    <div class="fld"><label for="rcpw">Confirm password</label><input id="rcpw" type="password" minlength="9" autocomplete="new-password" required><small class="field-error" id="err-rcpw" role="alert"></small></div>
+    <button class="btn gold" type="submit">Create account</button>
+    <p class="authswitch">Already registered? <button type="button" data-a="authmode" data-mode="login">Sign in</button></p>` : `
+    <div class="auth-tabs" role="tablist" aria-label="Account type"><button type="button" role="tab" aria-selected="${authRole==='student'}" class="${authRole==='student'?'on':''}" data-a="authrole" data-role="student">Member sign in</button><button type="button" role="tab" aria-selected="${authRole==='moderator'}" class="${authRole==='moderator'?'on':''}" data-a="authrole" data-role="moderator">Admin sign in</button></div>
+    <h2>${authRole==='moderator'?'Admin sign in':'Member sign in'}</h2><p class="sub">${authRole==='moderator'?'Sign in with an administrator account.':'Use your library member account to continue.'}</p>
+    <div class="fld"><label for="lid">${authRole==='moderator'?'Admin username':'Username'}</label><input id="lid" autocomplete="username" autocapitalize="none" spellcheck="false" required></div>
+    <div class="fld"><label for="lpw">Password</label><div class="passwrap"><input id="lpw" type="password" autocomplete="current-password" required><button class="pass-toggle" type="button" data-a="toggle-password" data-target="lpw" aria-label="Show password" aria-pressed="false" title="Show password">${passwordEye(false)}</button></div></div>
+    <div class="err" id="lerr" role="alert"></div>
+    <button class="btn gold" type="submit">Log in</button>
+    <p class="authswitch">${authRole==='student'?'New to the library? <button type="button" data-a="authmode" data-mode="register">Create a member account</button>':'Member account? <button type="button" data-a="authrole" data-role="student">Member sign in</button>'}</p>`;
+  const formId = authMode === 'register' ? 'rf' : 'lf';
   return `<div class="login">
   <section class="lbrand">
     <div class="logo"><span class="mark"><svg viewBox="0 0 24 24"><path d="M4 19.5V5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M8 7h6"/></svg></span>Smart Library</div>
@@ -638,16 +672,7 @@ function vLogin(){
       <rect x="260" y="140" width="60" height="60" rx="14" fill="none" stroke="#3B4380" stroke-width="4"/>
     </svg>
   </section>
-  <section class="lform"><form class="lbox" id="lf" autocomplete="off" novalidate>
-    <h2>Sign in</h2><p class="sub">Use your library account to continue.</p>
-    <div class="fld"><label for="lid">Username</label><input id="lid" autocomplete="username" autocapitalize="none" spellcheck="false"></div>
-    <div class="fld"><label for="lpw">Password</label><input id="lpw" type="password" autocomplete="current-password"></div>
-    <div class="err" id="lerr" role="alert"></div>
-    <button class="btn gold" type="submit">Log in</button>
-    <div class="demo"><div class="lab">Demo accounts</div>
-      <button type="button" data-a="fill" data-u="student1" data-p="student1"><span><b>Student</b> · student1 / student1</span><span>Use →</span></button>
-      <button type="button" data-a="fill" data-u="admin1" data-p="admin1"><span><b>Moderator</b> · admin1 / admin1</span><span>Use →</span></button></div>
-  </form></section></div>`;
+  <section class="lform"><form class="lbox" id="${formId}" autocomplete="off" novalidate>${form}</form></section></div>`;
 }
 function onLogin(e){
   e.preventDefault();
@@ -655,9 +680,33 @@ function onLogin(e){
   if (!u || !p){ err.textContent = 'Enter your username and password.'; return; }
   const a = ACCOUNTS[u];
   if (!a || a.pw !== p){ err.textContent = 'Incorrect username or password.'; $('#lpw').select(); return; }
+  if (a.role !== authRole){ err.textContent = authRole==='moderator' ? 'This is not an administrator account.' : 'This is an administrator account. Choose Admin sign in.'; $('#lpw').select(); return; }
   session = {id:u, role:a.role}; save();
   location.hash = '#/' + (a.role==='student' ? 'books' : 'dashboard');
   render();
+}
+function setRegistrationError(id, message){
+  const input=$('#'+id), error=$('#err-'+id);
+  if (error) error.textContent=message;
+  if (input){ if (message) input.setAttribute('aria-invalid','true'); else input.removeAttribute('aria-invalid'); }
+}
+function onRegister(e){
+  e.preventDefault();
+  const name=$('#rname').value.trim(), username=$('#ruser').value.trim().toLowerCase();
+  const password=$('#rpw').value, confirm=$('#rcpw').value;
+  ['rname','ruser','rpw','rcpw'].forEach(id=>setRegistrationError(id,''));
+  if (!name){ setRegistrationError('rname','Enter your full name.'); return; }
+  if (/\d/.test(name) || !/\p{L}/u.test(name)){ setRegistrationError('rname','Enter a full name with letters and no numbers.'); return; }
+  if (!/^[a-z0-9_-]{3,20}$/.test(username)){ setRegistrationError('ruser','Choose a username with 3–20 letters or numbers; hyphens and underscores are allowed.'); return; }
+  if (ACCOUNTS[username]){ setRegistrationError('ruser','That username is already in use.'); return; }
+  if (password.length<9){ setRegistrationError('rpw','Your password must be longer than 8 characters.'); return; }
+  if (!/[A-Z]/.test(password)){ setRegistrationError('rpw','Add at least one capital letter to your password.'); return; }
+  if (!/[^A-Za-z0-9\s]/.test(password)){ setRegistrationError('rpw','Add at least one special character to your password.'); return; }
+  if (password!==confirm){ setRegistrationError('rcpw','The passwords do not match.'); $('#rcpw').select(); return; }
+  ACCOUNTS[username]={pw:password,role:'student',name};
+  if (!DB.members.some(m=>m.id===username)) DB.members.push({id:username,name,credit:75});
+  session={id:username,role:'student'}; authMode='login'; save();
+  location.hash='#/books'; render(); toast(`Welcome, ${name}. Your account is ready.`);
 }
 
 /* ================= shell ================= */
@@ -715,16 +764,24 @@ function bookCard(b){
   const mine = activeLoans().find(l => l.bookId===b.id && l.user===session.id);
   const av = availCopies(b);
   const st = mine ? '<span class="pill n">Reserved by you</span>' : av>0 ? `<span class="pill g">${av} available</span>` : '<span class="pill c">All copies out</span>';
-  return `<article class="card bk" data-a="detail" data-id="${b.id}" title="View details">${coverHtml(b)}<div class="t"><button class="ttl" data-a="detail" data-id="${b.id}">${esc(b.title)}</button><small>${esc(b.author)} · ${b.genre} · Shelf ${esc(b.shelf)}</small>
+  return `<article class="card bk" data-a="detail" data-id="${b.id}" title="View details">${coverHtml(b)}<div class="t"><div class="bk-title-line"><span class="book-number">#${b.n}</span><button class="ttl" data-a="detail" data-id="${b.id}">${esc(b.title)}</button></div><small>${esc(b.author)} · ${b.genre} · Shelf ${esc(b.shelf)}</small>
     <div class="row">${st}<button class="btn navy sm" data-a="reserve" data-id="${b.id}" ${mine||av<1?'disabled':''}>${mine?'Reserved':'Reserve'}</button></div></div></article>`;
 }
-const listHtml = () => { const f = filtered(); return f.length ? f.map(bookCard).join('') : '<div class="empty">No books match your search.</div>'; };
+const listHtml = () => {
+  const f = filtered();
+  f.sort(ui.bookSort==='title'
+    ? (a,b)=>a.title.localeCompare(b.title,undefined,{sensitivity:'base'})
+    : (a,b)=>(Number(b.addedAt)||Number(b.n)||0)-(Number(a.addedAt)||Number(a.n)||0) || (b.n||0)-(a.n||0));
+  return f.length ? f.map(bookCard).join('') : '<div class="empty">No books match your search.</div>';
+};
 function pBooks(){
   const u = member(session.id);
   const chips = [['all','All'],['avail','Available now'],['fic','Fiction'],['non','Non-fiction']];
   return {title:'Books', sub:'Search the catalog and reserve a title.', actions:creditPill(u.credit), html:`
+  <div class="catalog-count"><b>${DB.books.length}</b> books total</div>
   <div class="toolbar"><label class="search"><span aria-hidden="true">🔍</span><span class="sr">Search</span><input id="q" type="search" placeholder="Search by title or author" value="${esc(ui.q)}"></label>
-  <div class="chips">${chips.map(c=>`<button class="chip ${ui.chip===c[0]?'on':''}" data-a="chip" data-c="${c[0]}">${c[1]}</button>`).join('')}</div></div>
+  <div class="chips">${chips.map(c=>`<button class="chip ${ui.chip===c[0]?'on':''}" data-a="chip" data-c="${c[0]}">${c[1]}</button>`).join('')}</div>
+  <label class="sortbox" for="bookSort">Sort by <select id="bookSort"><option value="added" ${ui.bookSort==='added'?'selected':''}>Date added</option><option value="title" ${ui.bookSort==='title'?'selected':''}>Title A–Z</option></select></label></div>
   <div class="bgrid" id="list">${listHtml()}</div>`};
 }
 function downloadReservationConfirmation(loan, book, user){
@@ -971,7 +1028,8 @@ function openAdjust(id){
 function pInventory(){
   const nextN = Math.max(0, ...DB.books.map(b => b.n||0)) + 1;
   return {title:'Inventory', sub:'Manage catalog records, copies and cover images.', html:`
- <form class="card" id="addf" style="margin-bottom:20px"><div class="lab">Add a book</div><div class="addf">
+  <div class="card coverhint"><span style="font-size:22px" aria-hidden="true">🖼️</span><div><b>Book cover images.</b> Save each cover as a PNG named <code>book1.png</code>, <code>book2.png</code> and so on, in the same folder as this HTML file, and it appears automatically. Use the "Cover file" column below to see which number belongs to which book. The next book you add will use <code>book${nextN}.png</code>. A book without an image shows a letter cover.</div></div>
+  <form class="card" id="addf" style="margin-bottom:20px"><div class="lab">Add a book</div><div class="addf">
     <div class="fld"><label for="bt">Title</label><input id="bt" required></div><div class="fld"><label for="ba">Author</label><input id="ba" required></div>
     <div class="fld"><label for="bg">Genre</label><select id="bg"><option>Fiction</option><option>Non-fiction</option></select></div>
     <div class="fld"><label for="bc">Copies</label><input id="bc" type="number" min="1" max="20" value="1"></div><button class="btn gold" type="submit">Add</button>
@@ -988,7 +1046,13 @@ function render(){
   const app = $('#app');
   if (!session){
     if (route()) history.replaceState(null,'','#/');
-    app.innerHTML = vLogin(); $('#lf').addEventListener('submit', onLogin); return;
+    app.innerHTML = vLogin();
+    if ($('#lf')) $('#lf').addEventListener('submit', onLogin);
+    if ($('#rf')) {
+      $('#rf').addEventListener('submit', onRegister);
+      $('#rf').addEventListener('input', e => { if (['rname','ruser','rpw','rcpw'].includes(e.target.id)) setRegistrationError(e.target.id,''); });
+    }
+    return;
   }
   const allowed = NAV[session.role].map(n=>n[0]);
   let r = route();
@@ -1003,13 +1067,16 @@ function render(){
     });
     $('#ce').addEventListener('change', e => { ui.end = e.target.value; ui.seat = null; keep(); });
   }
-  if (r==='books') $('#q').addEventListener('input', e => { ui.q = e.target.value; $('#list').innerHTML = listHtml(); });
+  if (r==='books') {
+    $('#q').addEventListener('input', e => { ui.q = e.target.value; $('#list').innerHTML = listHtml(); });
+    $('#bookSort').addEventListener('change', e => { ui.bookSort = e.target.value; $('#list').innerHTML = listHtml(); });
+  }
   if (r==='inventory') $('#addf').addEventListener('submit', e => {
     e.preventDefault();
     const t = $('#bt').value.trim(), a = $('#ba').value.trim(); if (!t || !a) return toast('Title and author are required.');
     const g = $('#bg').value, c = Math.max(1, Math.min(20, +$('#bc').value||1));
     const id = 'b'+Date.now(), n = Math.max(0, ...DB.books.map(x => x.n||0)) + 1;
-    DB.books.push({id, n, title:t, author:a, genre:g, shelf:(g==='Fiction'?'F-':'N-')+pad(20+DB.books.length), copies:c, out:0, loans:0, desc:$('#bd').value.trim() || 'No description has been added for this title yet.', stats:genStats(id)}); save(); toast(`Added “${t}”. Cover file: book${n}.png`); render();
+    DB.books.push({id, n, addedAt:Date.now(), title:t, author:a, genre:g, shelf:(g==='Fiction'?'F-':'N-')+pad(20+DB.books.length), copies:c, out:0, loans:0, desc:$('#bd').value.trim() || 'No description has been added for this title yet.', stats:genStats(id)}); save(); toast(`Added “${t}”. Cover file: book${n}.png`); render();
   });
 }
 const keep = () => { const y = scrollY; render(); scrollTo(0,y); };
@@ -1020,7 +1087,9 @@ document.addEventListener('click', e => {
   const el = e.target.closest('[data-a]'); if (!el) return;
   const a = el.dataset.a, id = el.dataset.id, me = session && member(session.id);
   switch(a){
-    case 'fill': $('#lid').value = el.dataset.u; $('#lpw').value = el.dataset.p; $('#lerr').textContent=''; $('#lf').requestSubmit(); break;
+    case 'authmode': authMode = el.dataset.mode==='register' && authRole==='student'?'register':'login'; render(); break;
+    case 'authrole': authRole = el.dataset.role==='moderator'?'moderator':'student'; authMode='login'; render(); break;
+    case 'toggle-password': { const pw=$('#'+(el.dataset.target||'lpw')); if (pw){ const show=pw.type==='password'; pw.type=show?'text':'password'; el.setAttribute('aria-label',show?'Hide password':'Show password'); el.setAttribute('title',show?'Hide password':'Show password'); el.setAttribute('aria-pressed',String(show)); el.innerHTML=passwordEye(show); pw.focus(); } break; }
     case 'nav': location.hash = '#/' + el.dataset.r; break;
     case 'signout': session = null; ui.date = null; save(); history.replaceState(null,'','#/'); render(); toast('Signed out'); break;
     case 'chip': ui.chip = el.dataset.c; keep(); break;
